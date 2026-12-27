@@ -1,3 +1,6 @@
+// Ideas to mark as Working on it, by title. Each is applied once per browser.
+const STARTED = ['A museum of tiny things'];
+
 // [deck, title, scene, ask, facts, twist]
 const IDEAS = [
   ['B2B', 'Teach the agent', 'A support lead knows exactly how a great reply sounds. They want an AI agent to learn it from them, without writing code.', 'Design how they teach it.', ['200 past replies to learn from', 'They know what good looks like on sight', 'No technical background'], 'Now three leads teach the same agent, each with their own style.'],

@@ -135,9 +135,16 @@ $('built').querySelector('ul').append(...PROJECTS.map(p => {
 
 // Ideas. marks[title] = { star: true, status: 'working' | 'done' | 'skipped' | 'deleted' }
 const KEY = 'tiny-things.ideas';
-const state = { deck: 'All ideas', current: null, seen: [], marks: {} };
+const state = { deck: 'All ideas', current: null, seen: [], marks: {}, started: [] };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY))); } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+// Marks each STARTED idea as working on it, once. Later changes in the window stick.
+for (const title of STARTED.filter(t => !state.started.includes(t))) {
+  state.marks[title] = { ...state.marks[title], status: 'working' };
+  state.started.push(title);
+}
+save();
 
 const find = title => IDEAS.find(i => i.title === title);
 const inDeck = i => state.deck === 'All ideas' || i.deck === state.deck;
