@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>tiny things</title>
 <style>
+/* Uses the copy installed on this Mac. The font file is not in the repo. */
+@font-face {
+  font-family: Reckless; font-weight: 100 900;
+  src: local("RecklessStandardS-TRIAL-Regular"), local("Reckless Standard S-TRIAL Regular");
+}
 :root {
   color-scheme: light dark;
   --bg: light-dark(#fff, #111);
@@ -20,24 +25,23 @@
 body {
   margin: 0; padding: 48px 24px 120px;
   background: var(--bg); color: var(--ink);
-  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font: 400 17px/1.45 Reckless, ui-serif, Georgia, serif;
 }
 h1, h2, h3, p, ul { margin: 0; padding: 0; font-size: inherit; }
-h1, h2 { font-weight: 600; }
+h1, h2, h3 { font-weight: inherit; }
 ul { list-style: none; }
 main { max-width: 560px; margin: auto; }
-main ul { margin-top: 32px; }
-main a {
-  display: flex; justify-content: space-between; gap: 24px; padding: 12px 0;
+main section, #empty { margin-top: 32px; }
+main li > * {
+  display: flex; width: 100%; text-align: left; justify-content: space-between; gap: 24px; padding: 12px 0;
   border-bottom: 1px solid var(--line); color: inherit; text-decoration: none;
 }
-time { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+main li > * > :last-child { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .soft { color: var(--soft); }
 
-button, select { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:where(button, select) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
-.solid { min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--ink); color: var(--bg); font-weight: 500; }
+.solid { min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--ink); color: var(--bg); }
 .solid:focus-visible { border-radius: 22px; }
 .solid:active { opacity: .8; }
 #open { position: fixed; right: var(--edge); bottom: var(--floor); }
@@ -58,21 +62,19 @@ button, select { font: inherit; color: inherit; background: none; border: 0; pad
 #listname { line-height: 32px; }
 .scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 #card { display: grid; gap: 12px; }
-#card h2 { font-size: 20px; line-height: 1.25; }
+#card h2 { font-size: 26px; line-height: 1.15; }
 #card li { color: var(--soft); }
-#card .ask { font-weight: 500; }
-#marks { display: flex; flex-wrap: wrap; gap: 0 16px; }
+#marks { display: flex; flex-wrap: wrap; gap: 0 12px; }
 #marks button { min-height: 36px; color: var(--soft); }
-#marks button[aria-pressed=true] { color: var(--ink); font-weight: 600; }
+#marks button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 #list { display: grid; gap: 20px; }
-#list h3 { font-weight: 400; color: var(--soft); }
+#list h3 { color: var(--soft); }
 #list li button { width: 100%; min-height: 36px; text-align: left; }
 @media (hover: hover) {
-  main a:hover, #list li button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  main li > :hover, #list li button:hover { text-decoration: underline; text-underline-offset: 3px; }
   .bar > :not(.solid):hover, #marks button:hover { color: var(--ink); }
 }
 @media (pointer: coarse) {
-  select { font-size: 16px; }
   .bar > :not(.solid), #marks button, #list li button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
@@ -81,7 +83,9 @@ button, select { font: inherit; color: inherit; background: none; border: 0; pad
 <body>
 <main>
   <h1>tiny things</h1>
-  <ul id="projects"></ul>
+  <p id="empty" class="soft">Nothing here yet.</p>
+  <section id="built" hidden><h2 class="soft">Built</h2><ul></ul></section>
+  <section id="ideas" hidden><h2 class="soft">Ideas</h2><ul></ul></section>
 </main>
 
 <button id="open" class="solid" popovertarget="panel">New idea</button>
@@ -118,17 +122,16 @@ const $ = id => document.getElementById(id);
 const el = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
 
 // Projects
-if (PROJECTS.length) {
-  $('projects').append(...PROJECTS.map(p => {
-    const li = el('li'), a = el('a'), date = el('time');
-    a.href = p.path;
-    date.dateTime = p.date;
-    date.textContent = new Date(p.date + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-    a.append(el('span', p.name), date);
-    li.append(a);
-    return li;
-  }));
-} else $('projects').append(el('li', 'Nothing here yet.', 'soft'));
+$('built').hidden = !PROJECTS.length;
+$('built').querySelector('ul').append(...PROJECTS.map(p => {
+  const li = el('li'), a = el('a'), date = el('time');
+  a.href = p.path;
+  date.dateTime = p.date;
+  date.textContent = new Date(p.date + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  a.append(el('span', p.name), date);
+  li.append(a);
+  return li;
+}));
 
 // Ideas. marks[title] = { star: true, status: 'working' | 'done' | 'skipped' | 'deleted' }
 const KEY = 'tiny-things.ideas';
@@ -188,6 +191,33 @@ function renderCard(idea) {
   $('card').append(back);
 }
 
+// Marked ideas on the index. Deleted ones only show under Marked in the window.
+const LABELS = { working: 'Working on it', starred: 'Starred', done: 'Done', skipped: 'Skipped' };
+function renderIndex() {
+  const order = Object.keys(LABELS), group = m => m.status ?? 'starred';
+  const ideas = IDEAS
+    .map(i => ({ title: i.title, m: state.marks[i.title] }))
+    .filter(({ m }) => m && m.status !== 'deleted')
+    .sort((a, b) => order.indexOf(group(a.m)) - order.indexOf(group(b.m)));
+  $('ideas').querySelector('ul').replaceChildren(...ideas.map(({ title, m }) => {
+    const li = el('li'), b = el('button');
+    b.append(el('span', title), el('span', [LABELS[m.status], m.star && 'Starred'].filter(Boolean).join(', ')));
+    b.onclick = () => { $('panel').showPopover(); openCard(title); };
+    li.append(b);
+    return li;
+  }));
+  $('ideas').hidden = !ideas.length;
+  $('empty').hidden = ideas.length > 0 || PROJECTS.length > 0;
+}
+
+function openCard(title) {
+  state.current = title;
+  listing = false;
+  save();
+  render();
+  $('shuffle').focus();
+}
+
 function renderList() {
   const groups = [
     ['Working on it', m => m.status === 'working'],
@@ -201,7 +231,7 @@ function renderList() {
     const section = el('section'), ul = el('ul');
     ul.append(...ideas.map(i => {
       const li = el('li'), b = el('button', i.title);
-      b.onclick = () => { state.current = i.title; listing = false; save(); render(); $('shuffle').focus(); };
+      b.onclick = () => openCard(i.title);
       li.append(b);
       return li;
     }));
@@ -212,6 +242,7 @@ function renderList() {
 }
 
 function render() {
+  renderIndex();
   const idea = find(state.current), m = state.marks[state.current] ?? {};
   $('deck').value = state.deck;
   $('deck').hidden = $('card').hidden = $('actions').hidden = listing;
