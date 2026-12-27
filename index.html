@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tiny things</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #111);
+  --panel: light-dark(#fff, #1b1b1b);
+  --ink: light-dark(#111, #f2f2f2);
+  --soft: light-dark(#6b6b6b, #a0a0a0);
+  --line: light-dark(#e6e6e6, #303030);
+  --edge: max(20px, env(safe-area-inset-right));
+  --floor: max(20px, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; padding: 48px 24px 120px;
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul { margin: 0; padding: 0; font-size: inherit; }
+h1, h2 { font-weight: 600; }
+ul { list-style: none; }
+main { max-width: 560px; margin: auto; }
+main ul { margin-top: 32px; }
+main a {
+  display: flex; justify-content: space-between; gap: 24px; padding: 12px 0;
+  border-bottom: 1px solid var(--line); color: inherit; text-decoration: none;
+}
+time { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.soft { color: var(--soft); }
+
+button, select { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.solid { min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--ink); color: var(--bg); font-weight: 500; }
+.solid:focus-visible { border-radius: 22px; }
+.solid:active { opacity: .8; }
+#open { position: fixed; right: var(--edge); bottom: var(--floor); }
+
+#panel {
+  inset: auto var(--edge) calc(var(--floor) + 56px) auto;
+  width: min(380px, calc(100vw - 40px)); max-height: calc(100dvh - var(--floor) - 76px);
+  margin: 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--panel); color: inherit; box-shadow: 0 8px 32px rgb(0 0 0 / .1);
+  opacity: 0; transform: translateY(8px) scale(.98); transform-origin: bottom right;
+  transition: opacity .16s ease-out, transform .16s ease-out, display .16s allow-discrete, overlay .16s allow-discrete;
+}
+#panel:popover-open { display: flex; flex-direction: column; gap: 20px; opacity: 1; transform: none; }
+@starting-style { #panel:popover-open { opacity: 0; transform: translateY(8px) scale(.98); } }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bar > :not(.solid) { min-height: 32px; color: var(--soft); }
+#deck { margin-left: -4px; }
+#listname { line-height: 32px; }
+.scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+#card { display: grid; gap: 12px; }
+#card h2 { font-size: 20px; line-height: 1.25; }
+#card li { color: var(--soft); }
+#card .ask { font-weight: 500; }
+#marks { display: flex; flex-wrap: wrap; gap: 0 16px; }
+#marks button { min-height: 36px; color: var(--soft); }
+#marks button[aria-pressed=true] { color: var(--ink); font-weight: 600; }
+#list { display: grid; gap: 20px; }
+#list h3 { font-weight: 400; color: var(--soft); }
+#list li button { width: 100%; min-height: 36px; text-align: left; }
+@media (hover: hover) {
+  main a:hover, #list li button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .bar > :not(.solid):hover, #marks button:hover { color: var(--ink); }
+}
+@media (pointer: coarse) {
+  select { font-size: 16px; }
+  .bar > :not(.solid), #marks button, #list li button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>tiny things</h1>
+  <ul id="projects"></ul>
+</main>
+
+<button id="open" class="solid" popovertarget="panel">New idea</button>
+
+<div id="panel" popover role="dialog" aria-label="New idea">
+  <div class="bar">
+    <select id="deck" aria-label="Deck">
+      <option>All ideas</option><option>B2B</option><option>Practical</option><option>Fun</option>
+    </select>
+    <span id="listname" hidden>Marked</span>
+    <button id="toggle"></button>
+  </div>
+  <div class="scroll">
+    <div id="card" aria-live="polite"></div>
+    <div id="list" hidden></div>
+  </div>
+  <div id="marks">
+    <button data-mark="star">Star</button>
+    <button data-mark="working">Working on it</button>
+    <button data-mark="done">Done</button>
+    <button data-mark="skipped">Skip</button>
+    <button data-mark="deleted">Delete</button>
+  </div>
+  <div class="bar" id="actions">
+    <button class="solid" id="shuffle">Shuffle</button>
+    <button id="copy">Copy prompt</button>
+  </div>
+</div>
+
+<script src="projects.js"></script>
+<script src="ideas.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+
+// Projects
+if (PROJECTS.length) {
+  $('projects').append(...PROJECTS.map(p => {
+    const li = el('li'), a = el('a'), date = el('time');
+    a.href = p.path;
+    date.dateTime = p.date;
+    date.textContent = new Date(p.date + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    a.append(el('span', p.name), date);
+    li.append(a);
+    return li;
+  }));
+} else $('projects').append(el('li', 'Nothing here yet.', 'soft'));
+
+// Ideas. marks[title] = { star: true, status: 'working' | 'done' | 'skipped' | 'deleted' }
+const KEY = 'tiny-things.ideas';
+const state = { deck: 'All ideas', current: null, seen: [], marks: {} };
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY))); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+const find = title => IDEAS.find(i => i.title === title);
+const inDeck = i => state.deck === 'All ideas' || i.deck === state.deck;
+const fresh = () => IDEAS.filter(i => inDeck(i) && !state.marks[i.title]);
+let listing = false;
+
+// Deals every unmarked card once before repeating any.
+function shuffle() {
+  const pool = fresh();
+  let next = pool.filter(i => !state.seen.includes(i.title));
+  if (!next.length) {
+    state.seen = state.seen.filter(t => !pool.some(i => i.title === t));
+    next = pool.length > 1 ? pool.filter(i => i.title !== state.current) : pool;
+  }
+  const pick = next[Math.floor(Math.random() * next.length)];
+  state.current = pick?.title ?? null;
+  if (pick) state.seen.push(pick.title);
+  save();
+  render();
+}
+
+function mark(name) {
+  const title = state.current, m = { ...state.marks[title] };
+  if (name === 'star') m.star = !m.star;
+  else m.status = m.status === name ? null : name;
+  if (m.star || m.status) state.marks[title] = m;
+  else delete state.marks[title];
+  save();
+  if (m.status === name && (name === 'skipped' || name === 'deleted')) shuffle();
+  else render();
+}
+
+function renderCard(idea) {
+  if (idea) {
+    const facts = el('ul');
+    facts.append(...idea.facts.map(f => el('li', f)));
+    $('card').replaceChildren(el('h2', idea.title), el('p', idea.scene), el('p', idea.ask, 'ask'), facts, el('p', 'Twist: ' + idea.twist, 'soft'));
+    return;
+  }
+  const skipped = IDEAS.filter(i => inDeck(i) && state.marks[i.title]?.status === 'skipped');
+  $('card').replaceChildren(el('p', 'No new ideas left here.'));
+  if (!skipped.length) return;
+  const back = el('button', 'Bring back skipped', 'solid');
+  back.onclick = () => {
+    for (const { title } of skipped) {
+      if (state.marks[title].star) state.marks[title].status = null;
+      else delete state.marks[title];
+    }
+    shuffle();
+  };
+  $('card').append(back);
+}
+
+function renderList() {
+  const groups = [
+    ['Working on it', m => m.status === 'working'],
+    ['Starred', m => m.star && m.status !== 'deleted'],
+    ['Done', m => m.status === 'done'],
+    ['Skipped', m => m.status === 'skipped'],
+    ['Deleted', m => m.status === 'deleted'],
+  ].map(([name, test]) => {
+    const ideas = IDEAS.filter(i => state.marks[i.title] && test(state.marks[i.title]));
+    if (!ideas.length) return null;
+    const section = el('section'), ul = el('ul');
+    ul.append(...ideas.map(i => {
+      const li = el('li'), b = el('button', i.title);
+      b.onclick = () => { state.current = i.title; listing = false; save(); render(); $('shuffle').focus(); };
+      li.append(b);
+      return li;
+    }));
+    section.append(el('h3', name), ul);
+    return section;
+  }).filter(Boolean);
+  $('list').replaceChildren(...(groups.length ? groups : [el('p', 'Cards you mark show up here.', 'soft')]));
+}
+
+function render() {
+  const idea = find(state.current), m = state.marks[state.current] ?? {};
+  $('deck').value = state.deck;
+  $('deck').hidden = $('card').hidden = $('actions').hidden = listing;
+  $('list').hidden = $('listname').hidden = !listing;
+  $('marks').hidden = listing || !idea;
+  $('shuffle').hidden = $('copy').hidden = !idea;
+  $('toggle').textContent = listing ? 'Back' : 'Marked';
+  for (const b of $('marks').children) b.ariaPressed = String(b.dataset.mark === 'star' ? !!m.star : m.status === b.dataset.mark);
+  listing ? renderList() : renderCard(idea);
+}
+
+$('deck').onchange = e => { state.deck = e.target.value; shuffle(); };
+$('toggle').onclick = () => { listing = !listing; render(); };
+$('shuffle').onclick = shuffle;
+$('marks').onclick = e => { const b = e.target.closest('button'); if (b) mark(b.dataset.mark); };
+$('copy').onclick = async () => {
+  const i = find(state.current);
+  const text = [i.title, i.scene, i.ask, i.facts.map(f => '- ' + f).join('\n'), 'Twist: ' + i.twist].join('\n\n');
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Could not copy'; }
+  setTimeout(() => $('copy').textContent = 'Copy prompt', 1500);
+};
+
+find(state.current) ? render() : shuffle();
+</script>
+</body>
+</html>
