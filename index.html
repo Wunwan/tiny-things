@@ -66,6 +66,25 @@ main li > * > :last-child { color: var(--soft); font-variant-numeric: tabular-nu
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .bar > :not(.solid) { min-height: 32px; color: var(--soft); }
 #deck { margin-left: -4px; }
+#deck:focus-visible { outline: none; color: var(--ink); }
+/* Styled list where supported (Chrome, Edge); other browsers show their own. */
+@supports (appearance: base-select) {
+  #deck, #deck::picker(select) { appearance: base-select; }
+  #deck { display: inline-flex; align-items: center; gap: 6px; margin-left: 0; border: 0; padding: 0; background: none; }
+  #deck::picker-icon {
+    content: ""; width: 6px; height: 6px; margin: -3px 2px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  #deck::picker(select) {
+    margin: 4px 0 0 -10px; padding: 4px; min-width: 150px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--panel); color: var(--ink); box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+  }
+  #deck option { display: flex; justify-content: space-between; min-height: 36px; padding: 0 10px; border-radius: 8px; outline: none; }
+  #deck option:is(:hover, :focus-visible) { background: light-dark(#f2f2f2, #2a2a2a); }
+  #deck option::checkmark { order: 1; content: "✓"; }
+}
+@media (pointer: coarse) { #deck option { min-height: 44px; } }
 #listname { line-height: 32px; }
 .scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 #card { display: grid; gap: 12px; }
